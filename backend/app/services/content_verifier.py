@@ -9,6 +9,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.models.post import Post
 from app.services import heatmap_service
@@ -122,8 +123,8 @@ async def evaluate_post_content(
     title: str, topic_name: str, content_markdown: str
 ) -> dict:
     """Evaluates post content using Gemini API or OpenAI API if configured, falling back to heuristics."""
-    gemini_key = os.environ.get("GEMINI_API_KEY")
-    openai_key = os.environ.get("OPENAI_API_KEY")
+    gemini_key = settings.GEMINI_API_KEY or os.environ.get("GEMINI_API_KEY")
+    openai_key = settings.OPENAI_API_KEY or os.environ.get("OPENAI_API_KEY")
 
     user_payload = (
         f"Title: {title}\n"
@@ -132,39 +133,69 @@ async def evaluate_post_content(
     )
 
     if gemini_key:
-        try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
-            payload = {
-                "contents": [
-                    {
-                        "role": "user",
-                        "parts": [
-                            {"text": f"{SYSTEM_PROMPT}\n\n{user_payload}"}
-                        ],
-                    }
-                ],
-                "generationConfig": {
-                    "response_mime_type": "application/json",
-                    "temperature": 0.1,
-                },
-            }
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                resp = await client.post(url, json=payload)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    text_out = data["candidates"][0]["content"]["parts"][0]["text"]
-                    parsed = json.loads(text_out)
-                    return {
-                        "passed": bool(parsed.get("passed", False)),
-                        "violated_criteria": parsed.get("violated_criteria", []),
-                        "summary": parsed.get("summary", ""),
-                        "actionable_fixes": parsed.get("actionable_fixes", []),
-                    }
-        except Exception as exc:
-            logger.warning("Gemini API post review failed (%s), falling back to rule-based review", exc)
+        models = [
+            settings.GEMINI_MODEL,
+            "gemini-3.5-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-flash-lite-latest",
+        ]
+        # Preserve order, remove duplicates
+        seen = set()
+        candidate_models = [m for m in models if not (m in seen or seen.add(m))]
+
+        for model_name in candidate_models:
+            try:
+                logger.info("Attempting Gemini review with model '%s' for post '%s'...", model_name, title)
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_key}"
+                payload = {
+                    "contents": [
+                        {
+                            "role": "user",
+                            "parts": [
+                                {"text": f"{SYSTEM_PROMPT}\n\n{user_payload}"}
+                            ],
+                        }
+                    ],
+                    "generationConfig": {
+                        "response_mime_type": "application/json",
+                        "temperature": 0.1,
+                    },
+                }
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    resp = await client.post(url, json=payload)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        text_out = data["candidates"][0]["content"]["parts"][0]["text"]
+                        parsed = json.loads(text_out)
+                        logger.info(
+                            "Gemini model '%s' review complete: passed=%s, violated=%s",
+                            model_name,
+                            parsed.get("passed"),
+                            parsed.get("violated_criteria"),
+                        )
+                        return {
+                            "passed": bool(parsed.get("passed", False)),
+                            "violated_criteria": parsed.get("violated_criteria", []),
+                            "summary": parsed.get("summary", ""),
+                            "actionable_fixes": parsed.get("actionable_fixes", []),
+                        }
+                    else:
+                        logger.warning(
+                            "Gemini model '%s' returned HTTP %s: %s",
+                            model_name,
+                            resp.status_code,
+                            resp.text[:150],
+                        )
+            except Exception as exc:
+                logger.warning(
+                    "Gemini API review with model '%s' failed (%s)",
+                    model_name,
+                    exc,
+                )
 
     if openai_key:
         try:
+            logger.info("Attempting OpenAI review for post '%s'...", title)
             url = "https://api.openai.com/v1/chat/completions"
             payload = {
                 "model": "gpt-4o-mini",
@@ -175,7 +206,7 @@ async def evaluate_post_content(
                 "response_format": {"type": "json_object"},
                 "temperature": 0.1,
             }
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=15.0) as client:
                 resp = await client.post(
                     url,
                     headers={"Authorization": f"Bearer {openai_key}"},
@@ -194,6 +225,7 @@ async def evaluate_post_content(
         except Exception as exc:
             logger.warning("OpenAI API post review failed (%s), falling back to rule-based review", exc)
 
+    logger.info("Using rule-based heuristic review fallback for post '%s'", title)
     # Deterministic heuristic fallback
     return _heuristic_rule_based_review(title, topic_name, content_markdown)
 

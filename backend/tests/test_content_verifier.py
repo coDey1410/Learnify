@@ -1,5 +1,53 @@
 import pytest
-from app.services.content_verifier import _heuristic_rule_based_review
+from app.services.content_verifier import _heuristic_rule_based_review, evaluate_post_content
+
+
+@pytest.mark.asyncio
+async def test_evaluate_post_content_with_gemini(monkeypatch):
+    """Test evaluate_post_content with a mocked Gemini response."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "mock-test-key")
+
+    mock_gemini_response = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {
+                            "text": '{"passed": true, "violated_criteria": [], "summary": "", "actionable_fixes": []}'
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+
+    class MockResponse:
+        status_code = 200
+
+        def json(self):
+            return mock_gemini_response
+
+    class MockClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def post(self, url, json, **kwargs):
+            return MockResponse()
+
+    monkeypatch.setattr("httpx.AsyncClient", lambda **kw: MockClient())
+
+    result = await evaluate_post_content(
+        title="Async Programming",
+        topic_name="Python",
+        content_markdown="A comprehensive guide to asyncio and concurrency.",
+    )
+    assert result["passed"] is True
+    assert result["violated_criteria"] == []
 
 
 def test_heuristic_review_passes_substantive_post():
