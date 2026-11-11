@@ -16,6 +16,7 @@ try:
         pool_pre_ping=True,
         pool_size=20,
         max_overflow=10,
+        connect_args={"statement_cache_size": 0},
     )
     async_session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
         bind=engine,
@@ -38,6 +39,7 @@ def AsyncSessionLocal() -> AsyncSession:
             pool_pre_ping=True,
             pool_size=20,
             max_overflow=10,
+            connect_args={"statement_cache_size": 0},
         )
         async_session_factory = async_sessionmaker(
             bind=engine,
@@ -58,6 +60,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             pool_pre_ping=True,
             pool_size=20,
             max_overflow=10,
+            connect_args={"statement_cache_size": 0},
         )
         async_session_factory = async_sessionmaker(
             bind=engine,
