@@ -58,6 +58,7 @@ async def test_openapi_schema():
         assert "/api/v1/auth/register" in data["paths"]
         assert "/api/v1/logs/dashboard" in data["paths"]
         assert "/api/v1/posts/slug/{slug}" in data["paths"]
+        assert "/api/v1/posts/{post_id}/comments" in data["paths"]
         assert "/api/v1/profiles/{username}" in data["paths"]
 
 
@@ -87,3 +88,16 @@ async def test_cors_preflight_localhost_3000():
         assert response.status_code == 200
         assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
         assert response.headers.get("access-control-allow-credentials") == "true"
+
+
+@pytest.mark.asyncio
+async def test_add_comment_unauthorized():
+    fake_post_id = uuid.uuid4()
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.post(
+            f"/api/v1/posts/{fake_post_id}/comments",
+            json={"body": "Great article!"},
+        )
+        assert response.status_code == 401

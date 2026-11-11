@@ -22,6 +22,7 @@ import { PostDetailResponse, LikeToggleResponse } from "@/types/api";
 import { formatDate } from "@/lib/utils";
 import { ModerationBadge } from "@/components/posts/ModerationBadge";
 import { RevisionCard } from "@/components/posts/RevisionCard";
+import { CommentSection } from "@/components/comments/CommentSection";
 import { useAuth } from "@/components/providers/AuthProvider";
 
 export default function PostDetailPage() {
@@ -34,6 +35,7 @@ export default function PostDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLiked, setIsLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
+  const [commentsCount, setCommentsCount] = useState(0);
   const [isLiking, setIsLiking] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -46,6 +48,7 @@ export default function PostDetailPage() {
         setPost(res.data);
         setIsLiked(Boolean(res.data.is_liked_by_me));
         setLikesCount(res.data.likes_count);
+        setCommentsCount(res.data.comments_count);
       })
       .catch((err) => {
         if (err.response?.status === 404) {
@@ -229,20 +232,31 @@ export default function PostDetailPage() {
               <span>{likesCount}</span>
             </button>
 
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#11131a] border border-[#1e2230] text-zinc-400 text-xs">
+            <a
+              href="#comments"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#11131a] border border-[#1e2230] text-zinc-400 hover:text-white text-xs transition-colors"
+            >
               <MessageSquare className="w-3.5 h-3.5" />
-              <span>{post.comments_count}</span>
-            </div>
+              <span>{commentsCount}</span>
+            </a>
           </div>
         </div>
       </header>
 
       {/* Markdown Content */}
-      <div className="prose prose-invert max-w-none text-zinc-200 leading-relaxed font-sans">
+      <div className="prose prose-invert max-w-none text-zinc-200 leading-relaxed font-sans mb-12">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>
           {post.content_markdown}
         </ReactMarkdown>
       </div>
+
+      {/* Discussion & Comments Section */}
+      <CommentSection
+        postId={post.id}
+        postAuthorId={post.user_id}
+        initialCount={post.comments_count}
+        onCommentCountChange={(newCount) => setCommentsCount(newCount)}
+      />
     </article>
   );
 }

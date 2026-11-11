@@ -495,11 +495,13 @@ async def toggle_like(
 async def get_comments(
     post_id: uuid.UUID,
     cursor: str | None = Query(default=None, description="ISO timestamp cursor"),
-    limit: int = Query(default=20, ge=1, le=50),
+    limit: int = Query(default=50, ge=1, le=100),
+    optional_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ) -> PaginatedCommentsResponse:
     post = await db.get(Post, post_id)
-    if not post or post.moderation_status != "PUBLISHED":
+    is_author = optional_user is not None and post is not None and optional_user.id == post.user_id
+    if not post or (post.moderation_status != "PUBLISHED" and not is_author):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Post not found",
@@ -558,16 +560,24 @@ async def add_comment(
     db: AsyncSession = Depends(get_db),
 ) -> CommentResponse:
     post = await db.get(Post, post_id)
-    if not post or not post.is_published or post.moderation_status != "PUBLISHED":
+    is_author = post is not None and current_user.id == post.user_id
+    if not post or (post.moderation_status != "PUBLISHED" and not is_author):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Post not found",
         )
 
+    body_clean = data.body.strip()
+    if not body_clean:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Comment body cannot be blank",
+        )
+
     comment = PostComment(
         post_id=post_id,
         user_id=current_user.id,
-        body=data.body.strip(),
+        body=body_clean,
     )
     db.add(comment)
     post.comments_count += 1
@@ -583,3 +593,35 @@ async def add_comment(
         created_at=comment.created_at,
         author=PostAuthorResponse.model_validate(current_user),
     )
+
+
+@router.delete(
+    "/{post_id}/comments/{comment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a comment from a post",
+)
+async def delete_comment(
+    post_id: uuid.UUID,
+    comment_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    comment = await db.get(PostComment, comment_id)
+    if not comment or comment.post_id != post_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Comment not found",
+        )
+
+    post = await db.get(Post, post_id)
+    # Only comment author or post author can delete
+    if comment.user_id != current_user.id and (not post or post.user_id != current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to delete this comment",
+        )
+
+    await db.delete(comment)
+    if post and post.comments_count > 0:
+        post.comments_count -= 1
+    await db.commit()
