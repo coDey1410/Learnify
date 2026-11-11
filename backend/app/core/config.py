@@ -1,0 +1,64 @@
+import json
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=True,
+    )
+
+    # Application
+    PROJECT_NAME: str = "LearnLog API"
+    VERSION: str = "0.1.0"
+    API_V1_STR: str = "/api/v1"
+    ENVIRONMENT: str = "development"
+    DEBUG: bool = True
+
+    # Database
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/learnlog"
+
+    # Security & JWT
+    SECRET_KEY: str = "dev-secret-key-change-in-production-learnlog-2026-super-secure"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+
+    # AI Model API Keys & Configuration
+    GEMINI_API_KEY: str | None = None
+    OPENAI_API_KEY: str | None = None
+    GEMINI_MODEL: str = "gemini-3.8-flash"
+
+    # CORS
+    CORS_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:8080",
+        "http://localhost:5173",
+        "http://127.0.0.1:3000",
+    ]
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def assemble_cors_origins(cls, v: str | list[str]) -> list[str]:
+        origins: list[str] = []
+        if isinstance(v, str):
+            if v.startswith("[") and v.endswith("]"):
+                origins = json.loads(v)
+            else:
+                origins = [i.strip() for i in v.split(",") if i.strip()]
+        elif isinstance(v, list):
+            origins = list(v)
+
+        # Ensure localhost:3000 web dev origins are permitted
+        for dev_origin in ["http://localhost:3000", "http://127.0.0.1:3000"]:
+            if dev_origin not in origins:
+                origins.append(dev_origin)
+        return origins
+
+
+settings = Settings()
+

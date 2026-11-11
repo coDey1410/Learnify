@@ -1,0 +1,49 @@
+```markdown
+# Engineering Rules & Conventions
+
+1. **Architecture:** Feature-first Clean Architecture (`lib/features/<feature>/{data, domain, presentation}`).
+2. **State Management:** Use `flutter_riverpod` (`@riverpod` code generation or `AsyncNotifierProvider`). Never put business logic or API calls inside Widgets.
+3. **Routing:** Use `go_router` with typed routes. Support web-friendly deep links:
+   - `/dashboard` (Auth guarded)
+   - `/log/new` (Auth guarded)
+   - `/post/compose` (Auth guarded)
+   - `/u/:username` (Public profile + GitHub heatmap)
+   - `/p/:postSlug` (Public post reader + likes/comments)
+4. **Models:** Use `freezed` and `json_serializable` for immutable data models, or clean `fromJson`/`toJson` factory constructors.
+5. **Performance & Pagination:**
+   - Cursor-based or limit/offset pagination (page size = 20) on all post feeds and comment lists.
+   - Heatmap queries must only fetch the last 365 days from `daily_activity_heatmap`.
+6. **UI/UX Style:**
+   - Minimalist, high-contrast developer/writer aesthetic (similar to GitHub / Linear / Obsidian).
+   - Heatmap uses 5 discrete intensity levels (`0`, `1`, `2-3`, `4-5`, `6+` posts).
+   - Optimistic UI updates for Likes and Comment submissions.
+
+
+   ```markdown
+# Antigravity IDE Rules & Engineering Standards
+
+## Backend Rules (FastAPI + SQLAlchemy 2.0)
+1. **Strict Async SQLAlchemy 2.0:** Use `Mapped[...]` and `mapped_column(...)` exclusively. Never use legacy `session.query()`. Always use `await session.execute(select(...))` or `await session.scalars(select(...))`.
+2. **Transaction Boundaries:** Route handlers must not call `session.commit()` multiple times. Pass the `AsyncSession` into `services/` methods so the primary write, counter updates, and heatmap upserts commit atomically in a single transaction.
+3. **Pydantic v2:** Use `model_config = ConfigDict(from_attributes=True)` on all response schemas.
+4. **No N+1 Queries:** Use `selectinload` or `joinedload` when loading `Post.author` and `Post.topic`.
+
+## Frontend Rules (Flutter)
+1. **Architecture:** Feature-first layout (`mobile_app/lib/features/{auth,topics,daily_logs,posts,profile_heatmap,social}/{data,domain,presentation}`).
+2. **Networking:** Single `Dio` instance provided via Riverpod with an `AuthInterceptor` that injects the Bearer token from `flutter_secure_storage` and transparently refreshes expired 401 tokens.
+3. **Routing:** `go_router` configured with deep links:
+   - `/dashboard` (Private learning dashboard)
+   - `/u/:username` (Public GitHub-style profile, works without login)
+   - `/p/:slug` (Public post view with Markdown renderer, likes, comments, and copy-link action)
+4. **Promote-to-Post Flow:** Every card in the private daily learning dashboard must include a "Publish Post" button that navigates to the Markdown composer pre-filled with `topic_id`, `source_log_id`, `title`, and `notes`.
+
+## Monorepo Workspace Boundaries
+- `backend/`: FastAPI + SQLAlchemy 2.0 + Alembic. Follow `.context/backend_architecture.md` and `.context/database_schema.md`.
+- `mobile_apps/`: Flutter (iOS/Android) using `flutter_riverpod`, `go_router`, and `dio`.
+- `web_app/`: Next.js (App Router, TypeScript, Tailwind CSS). Follow `.context/web_architecture.md`.
+
+## Web Client (`web_app/`) Coding Rules
+- Strictly synchronize all TypeScript interfaces in `web_app/src/types/api.ts` with `.context/api_contract.md`.
+- Use React Server Components (`async function Page`) and `generateMetadata` for public routes (`/u/[username]` and `/p/[slug]`) to guarantee SEO and OpenGraph support.
+- Use Client Components (`"use client"`) with `@tanstack/react-query` for interactive mutations (logging entries, liking posts, posting comments, filtering heatmaps by topic).
+- Never duplicate backend business logic (such as streak calculation) on the frontend; always display the authoritative `current_streak` and `daily_activity_heatmap` payload returned by FastAPI.
