@@ -22,8 +22,16 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 
+    @field_validator("DEBUG", mode="before")
+    @classmethod
+    def assemble_debug(cls, v: object) -> bool:
+        if isinstance(v, str):
+            return v.lower() in ("true", "1", "yes", "debug")
+        return bool(v)
+
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/learnlog"
+    DIRECT_URL: str | None = None
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
@@ -35,11 +43,29 @@ class Settings(BaseSettings):
                 return "postgresql+asyncpg://" + v[len("postgresql://"):]
         return v
 
+    @field_validator("DIRECT_URL", mode="before")
+    @classmethod
+    def assemble_direct_url(cls, v: str | None) -> str | None:
+        if isinstance(v, str) and v:
+            if v.startswith("postgres://"):
+                return "postgresql+asyncpg://" + v[len("postgres://"):]
+            if v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
+                return "postgresql+asyncpg://" + v[len("postgresql://"):]
+        return v
+
     # Security & JWT
     SECRET_KEY: str = "dev-secret-key-change-in-production-learnlog-2026-super-secure"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+
+    # Authentication & Email OTP
+    GOOGLE_CLIENT_ID: str = ""
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    AUTH_DEV_LOG_OTP: bool = True
 
     # AI Model API Keys & Configuration
     GEMINI_API_KEY: str | None = None

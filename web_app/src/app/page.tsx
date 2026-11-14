@@ -1,98 +1,95 @@
 "use client";
 
 import Link from "next/link";
-import { Flame, ArrowRight, BookOpen, PenSquare, Trophy } from "lucide-react";
+import { ArrowRight, Flame } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 
 export default function HomePage() {
   const { user, isAuthenticated } = useAuth();
 
   return (
-    <div className="relative overflow-hidden">
-      {/* Background Glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-emerald-500/10 blur-[120px] pointer-events-none rounded-full" />
-
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-20 pb-28 text-center relative z-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-6">
-          <Flame className="w-3.5 h-3.5 fill-emerald-500 text-emerald-500" />
-          <span>Consistency First Knowledge Engine</span>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-32">
+      <div className="mb-12">
+        <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] mb-6">
+          <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+          <span>Knowledge Garden & Daily Learning Tracker</span>
         </div>
 
-        <h1 className="text-4xl sm:text-6xl font-extrabold text-white tracking-tight leading-[1.1] mb-6">
-          Turn Daily Learning into a{" "}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">
-            Lifelong Streak
-          </span>
+        <h1 className="font-serif text-4xl sm:text-6xl font-normal tracking-tight text-[#111110] dark:text-[#EDEDEC] leading-[1.12] mb-6">
+          Turn daily discovery into an editorial legacy.
         </h1>
 
-        <p className="text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto mb-10 leading-relaxed">
+        <p className="text-[17px] leading-[1.8] text-[#6E6D6A] dark:text-[#8A8A8E] max-w-xl font-sans mb-8">
           Log what you learn privately each day with a forgiving grace window.
-          Promote deep insights into public articles with 1 click, and show off your 365-day heatmap.
+          Promote deep technical insights into public Markdown essays with one click,
+          and cultivate your personal knowledge graph.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div className="flex items-center gap-4">
           {isAuthenticated && user ? (
             <Link
               href="/dashboard"
-              className="w-full sm:w-auto px-6 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-sm rounded-xl transition-all shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2"
+              className="px-5 py-2.5 bg-[#111110] dark:bg-[#EDEDEC] text-white dark:text-black font-mono text-xs font-medium rounded hover:opacity-90 transition-opacity inline-flex items-center gap-2"
             >
-              <span>Go to Your Dashboard</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Go to Dashboard</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           ) : (
             <>
               <Link
                 href="/register"
-                className="w-full sm:w-auto px-6 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-sm rounded-xl transition-all shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2"
+                className="px-5 py-2.5 bg-[#111110] dark:bg-[#EDEDEC] text-white dark:text-black font-mono text-xs font-medium rounded hover:opacity-90 transition-opacity inline-flex items-center gap-2"
               >
-                <span>Get Started for Free</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Start Learning</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
-                href="/login"
-                className="w-full sm:w-auto px-6 py-3.5 bg-[#11131a] hover:bg-[#161922] text-zinc-200 border border-[#1e2230] font-semibold text-sm rounded-xl transition-all flex items-center justify-center"
+                href="/explore"
+                className="px-5 py-2.5 border border-[#E6E4DD] dark:border-[#222225] text-[#111110] dark:text-[#EDEDEC] font-mono text-xs hover:border-[#111110] dark:hover:border-[#EDEDEC] transition-colors"
               >
-                Sign In
+                Explore Essays
               </Link>
             </>
           )}
         </div>
+      </div>
 
-        {/* Feature Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-20 text-left">
-          <div className="bg-[#11131a] border border-[#1e2230] rounded-xl p-6 relative group hover:border-emerald-500/40 transition-colors">
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-semibold text-white mb-2">
-              Private Daily Logs
+      {/* Feature Ledger Rows */}
+      <div className="border-t border-[#E6E4DD] dark:border-[#222225] pt-12 space-y-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+          <div>
+            <span className="font-mono text-xs text-[#6E6D6A] dark:text-[#8A8A8E] block mb-2">
+              01 / Private Ledger
+            </span>
+            <h3 className="font-serif text-lg text-[#111110] dark:text-[#EDEDEC] font-normal mb-1">
+              Daily Practice
             </h3>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Record concise notes and duration for anything you study. Enforces today and yesterday grace windows so you never break your habit.
+            <p className="text-xs leading-relaxed text-[#6E6D6A] dark:text-[#8A8A8E]">
+              Capture rapid learnings with enforced today and yesterday grace windows so you never break your rhythm.
             </p>
           </div>
 
-          <div className="bg-[#11131a] border border-[#1e2230] rounded-xl p-6 relative group hover:border-emerald-500/40 transition-colors">
-            <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4">
-              <Trophy className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-semibold text-white mb-2">
-              Authoritative Streaks
+          <div>
+            <span className="font-mono text-xs text-[#6E6D6A] dark:text-[#8A8A8E] block mb-2">
+              02 / Consistency
+            </span>
+            <h3 className="font-serif text-lg text-[#111110] dark:text-[#EDEDEC] font-normal mb-1">
+              365-Day Heatmap
             </h3>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Track your current and longest streaks with strict backend calculation and 365-day GitHub-style activity heatmaps.
+            <p className="text-xs leading-relaxed text-[#6E6D6A] dark:text-[#8A8A8E]">
+              Authoritative streaks with GitHub-style activity heatmaps visualizing your compounding discipline.
             </p>
           </div>
 
-          <div className="bg-[#11131a] border border-[#1e2230] rounded-xl p-6 relative group hover:border-emerald-500/40 transition-colors">
-            <div className="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 mb-4">
-              <PenSquare className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-semibold text-white mb-2">
-              1-Click Public Promotion
+          <div>
+            <span className="font-mono text-xs text-[#6E6D6A] dark:text-[#8A8A8E] block mb-2">
+              03 / Garden
+            </span>
+            <h3 className="font-serif text-lg text-[#111110] dark:text-[#EDEDEC] font-normal mb-1">
+              1-Click Promotion
             </h3>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Promote private learning entries into clean, SEO-optimized public Markdown articles shared with your engineering peers.
+            <p className="text-xs leading-relaxed text-[#6E6D6A] dark:text-[#8A8A8E]">
+              Transform raw personal notes into clean, distraction-free Markdown essays published to your profile.
             </p>
           </div>
         </div>
@@ -100,4 +97,3 @@ export default function HomePage() {
     </div>
   );
 }
-

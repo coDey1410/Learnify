@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, Tag } from "lucide-react";
+import { motion } from "framer-motion";
+import { Plus } from "lucide-react";
 import { TopicResponse } from "@/types/api";
 
 interface TopicFilterChipsProps {
@@ -19,60 +20,74 @@ export function TopicFilterChips({
   showCreateButton = false,
 }: TopicFilterChipsProps) {
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+    <div className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none relative">
+      {/* "All" Option */}
       <button
+        type="button"
         onClick={() => onSelectTopicSlug(null)}
-        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 border ${
+        className={`relative px-3 py-1.5 text-xs font-mono rounded transition-colors whitespace-nowrap ${
           selectedTopicSlug === null
-            ? "bg-zinc-100 text-zinc-900 border-white font-semibold"
-            : "bg-[#11131a] border-[#1e2230] text-zinc-400 hover:text-white hover:border-zinc-700"
+            ? "text-[#111110] dark:text-[#EDEDEC] font-semibold"
+            : "text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC]"
         }`}
       >
-        <Tag className="w-3 h-3" />
-        All Topics
+        <span>All</span>
+        {selectedTopicSlug === null && (
+          <motion.div
+            layoutId="activeTopicUnderline"
+            className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#111110] dark:bg-[#EDEDEC] rounded-full"
+            transition={{ type: "spring", stiffness: 450, damping: 32 }}
+          />
+        )}
       </button>
 
+      {/* Topics */}
       {topics.map((t) => {
         const isSelected = selectedTopicSlug === t.slug;
         return (
           <button
             key={t.id}
+            type="button"
             onClick={() => onSelectTopicSlug(isSelected ? null : t.slug)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 flex items-center gap-2 border ${
+            className={`relative px-3 py-1.5 text-xs font-mono rounded transition-colors whitespace-nowrap flex items-center gap-1.5 ${
               isSelected
-                ? "font-semibold shadow-sm"
-                : "bg-[#11131a] border-[#1e2230] text-zinc-400 hover:text-white hover:border-zinc-700"
+                ? "text-[#111110] dark:text-[#EDEDEC] font-semibold"
+                : "text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC]"
             }`}
-            style={{
-              backgroundColor: isSelected ? `${t.color_hex}25` : undefined,
-              borderColor: isSelected ? t.color_hex : undefined,
-              color: isSelected ? t.color_hex : undefined,
-            }}
           >
             <span
-              className="w-2 h-2 rounded-full"
+              className="w-1.5 h-1.5 rounded-full shrink-0"
               style={{ backgroundColor: t.color_hex }}
             />
             <span>{t.name}</span>
             {t.total_logs_count > 0 && (
-              <span className="text-[10px] opacity-70 bg-black/30 px-1.5 py-0.2 rounded-full">
-                {t.total_logs_count}
+              <span className="text-[10px] tabular-nums text-[#6E6D6A] dark:text-[#8A8A8E]">
+                ({t.total_logs_count})
               </span>
+            )}
+
+            {isSelected && (
+              <motion.div
+                layoutId="activeTopicUnderline"
+                className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#111110] dark:bg-[#EDEDEC] rounded-full"
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+              />
             )}
           </button>
         );
       })}
 
+      {/* New Topic Trigger */}
       {showCreateButton && onOpenCreateTopic && (
         <button
+          type="button"
           onClick={onOpenCreateTopic}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 border border-emerald-500/20 transition-all shrink-0 flex items-center gap-1"
+          className="ml-2 px-2.5 py-1 text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] flex items-center gap-1 transition-colors whitespace-nowrap rounded border border-dashed border-[#E6E4DD] dark:border-[#222225]"
         >
           <Plus className="w-3 h-3" />
-          <span>New Topic</span>
+          <span>New</span>
         </button>
       )}
     </div>
   );
 }
-

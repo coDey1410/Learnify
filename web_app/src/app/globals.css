@@ -3,33 +3,42 @@
 @tailwind utilities;
 
 :root {
-  --background: #090a0f;
-  --foreground: #f3f4f6;
-  --card: #11131a;
-  --card-border: #1e2230;
-  --accent-emerald: #10b981;
+  --background: #FAF9F6;
+  --foreground: #111110;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+.dark {
+  --background: #0A0A0B;
+  --foreground: #EDEDEC;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   min-height: 100vh;
 }
 
-/* Custom Scrollbar for sleek Obsidian/GitHub aesthetic */
+/* Custom Scrollbar for sleek Linear/Obsidian aesthetic */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #272a38;
-  border-radius: 3px;
+  background: #E6E4DD;
+  border-radius: 2px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #222225;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b4256;
+  background: #6E6D6A;
 }
-
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3B3B40;
+}

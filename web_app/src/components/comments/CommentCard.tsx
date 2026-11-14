@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Clock, Trash2, Loader2, User as UserIcon } from "lucide-react";
+import { Trash2, Loader2, User as UserIcon } from "lucide-react";
 import { CommentResponse } from "@/types/api";
-import { formatDateTime, formatRelativeTime } from "@/lib/utils";
+import { formatRelativeTime } from "@/lib/utils";
 
 interface CommentCardProps {
   comment: CommentResponse;
@@ -25,7 +25,6 @@ export function CommentCard({
   const isCommentAuthor = currentUserId === comment.user_id;
   const isPostAuthor = currentUserId === postAuthorId;
   const canDelete = isCommentAuthor || isPostAuthor;
-  const isAuthorBadge = postAuthorId === comment.user_id;
 
   const handleDelete = async () => {
     if (!onDelete || isDeleting) return;
@@ -39,99 +38,57 @@ export function CommentCard({
     }
   };
 
-  const initial =
-    comment.author?.display_name?.charAt(0).toUpperCase() ||
-    comment.author?.username?.charAt(0).toUpperCase() ||
-    "U";
-
   return (
-    <div className="group rounded-xl bg-[#0e1117] border border-[#1e2230] p-4 transition-all hover:border-[#2a3044]">
-      {/* Header: Author info, Time, and Actions */}
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex items-center gap-3">
-          {/* Avatar */}
+    <div className="group rounded-lg bg-white dark:bg-[#121214] border border-[#E6E4DD] dark:border-[#222225] p-4 transition-colors">
+      <div className="flex items-start justify-between gap-3 mb-2">
+        <div className="flex items-center gap-2">
           <Link
             href={`/u/${comment.author.username}`}
-            className="flex-shrink-0"
-            title={`View @${comment.author.username}'s profile`}
+            className="flex items-center gap-2 text-xs font-mono text-[#111110] dark:text-[#EDEDEC] hover:underline"
           >
-            {comment.author.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={comment.author.avatar_url}
-                alt={comment.author.display_name}
-                className="w-8 h-8 rounded-full object-cover border border-[#2a3044]"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xs font-bold text-emerald-400">
-                {initial}
-              </div>
-            )}
-          </Link>
-
-          {/* Name & Time */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <Link
-                href={`/u/${comment.author.username}`}
-                className="text-xs font-semibold text-zinc-200 hover:text-emerald-400 transition-colors"
-              >
-                {comment.author.display_name}
-              </Link>
-              <span className="text-[11px] text-zinc-500 font-mono">
-                @{comment.author.username}
-              </span>
-              {isAuthorBadge && (
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  Author
-                </span>
+            <div className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center text-[10px] text-[#6E6D6A] dark:text-[#8A8A8E]">
+              {comment.author.display_name?.charAt(0).toUpperCase() || (
+                <UserIcon className="w-3 h-3" />
               )}
             </div>
-
-            <span className="hidden sm:inline text-zinc-600 text-xs">•</span>
-
-            <span
-              className="text-[11px] text-zinc-500 flex items-center gap-1 cursor-default"
-              title={formatDateTime(comment.created_at)}
-            >
-              <Clock className="w-3 h-3 text-zinc-500" />
-              <span>{formatRelativeTime(comment.created_at)}</span>
+            <span className="font-medium">{comment.author.display_name}</span>
+            <span className="text-[#6E6D6A] dark:text-[#8A8A8E]">
+              (@{comment.author.username})
             </span>
-          </div>
+          </Link>
+
+          <span className="text-xs font-mono tabular-nums text-[#6E6D6A] dark:text-[#8A8A8E]">
+            • {formatRelativeTime(comment.created_at)}
+          </span>
         </div>
 
-        {/* Delete button (author or post author) */}
-        {canDelete && onDelete && (
-          <div>
+        {canDelete && (
+          <div className="flex items-center">
             {showConfirm ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2 text-xs font-mono">
+                <span className="text-rose-500">Delete?</span>
                 <button
                   type="button"
                   onClick={handleDelete}
                   disabled={isDeleting}
-                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/40 transition-colors flex items-center gap-1"
+                  className="text-rose-600 font-semibold hover:underline"
                 >
-                  {isDeleting ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    "Confirm"
-                  )}
+                  {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : "Yes"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowConfirm(false)}
-                  disabled={isDeleting}
-                  className="px-2 py-0.5 rounded text-[11px] text-zinc-400 hover:text-zinc-200"
+                  className="text-[#6E6D6A] dark:text-[#8A8A8E] hover:underline"
                 >
-                  Cancel
+                  No
                 </button>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => setShowConfirm(true)}
+                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-rose-500 rounded"
                 title="Delete comment"
-                className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 p-1 rounded transition-all"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -140,11 +97,9 @@ export function CommentCard({
         )}
       </div>
 
-      {/* Body: comment text */}
-      <div className="pl-11 text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap break-words">
+      <p className="text-xs sm:text-[13px] leading-relaxed text-[#111110] dark:text-[#EDEDEC] whitespace-pre-wrap pl-7">
         {comment.body}
-      </div>
+      </p>
     </div>
   );
 }
-

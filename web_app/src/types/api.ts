@@ -19,16 +19,31 @@ export interface PaginatedResponse<T> {
 }
 
 // 1. Auth Schemas
-export interface UserRegisterRequest {
-  username: string;
+export interface RegisterInitRequest {
   email: string;
+  username: string;
   password: string;
-  display_name: string;
 }
 
-export interface UserLoginRequest {
-  email_or_username: string;
+export interface RegisterVerifyRequest {
+  email: string;
+  code: string;
+}
+
+export interface LoginInitRequest {
+  identifier: string;
   password: string;
+}
+
+export interface LoginInitResponse {
+  otp_required: boolean;
+  email: string;
+  message: string;
+}
+
+export interface LoginVerifyRequest {
+  email: string;
+  code: string;
 }
 
 export interface TokenRefreshRequest {
@@ -45,6 +60,7 @@ export interface UserResponse {
   current_streak: number;
   longest_streak: number;
   last_active_date: string | null;
+  is_email_verified?: boolean;
   created_at: string;
 }
 export type User = UserResponse;
@@ -54,6 +70,26 @@ export interface TokenResponse {
   refresh_token?: string | null;
   token_type: string;
   user?: UserResponse | null;
+  is_new_user?: boolean;
+}
+
+export interface GoogleAuthRequest {
+  id_token: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  code: string;
+  new_password: string;
+}
+
+export interface MessageResponse {
+  message: string;
+  expires_in?: number;
 }
 
 // 2. Topics Schemas

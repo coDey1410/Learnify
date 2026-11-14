@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { X, Loader2, Tag, Palette } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import apiClient from "@/lib/api-client";
 import { TopicResponse } from "@/types/api";
 import { getApiErrorMessage } from "@/lib/utils";
@@ -83,113 +83,98 @@ export function CreateTopicModal({ isOpen, onClose, onCreated }: CreateTopicModa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md bg-[#11131a] border border-[#1e2230] rounded-xl p-6 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="w-full max-w-md bg-white dark:bg-[#121214] border border-[#E6E4DD] dark:border-[#222225] rounded-xl p-6 shadow-2xl relative text-[#111110] dark:text-[#EDEDEC]">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#1e2230] transition-colors"
+          className="absolute top-4 right-4 p-1 rounded text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex items-center gap-2 mb-5">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <Tag className="w-4 h-4" />
-          </div>
-          <h2 className="text-lg font-bold text-white tracking-tight">
+        <div className="mb-5">
+          <h2 className="font-serif text-2xl font-normal tracking-tight text-[#111110] dark:text-[#EDEDEC]">
             Create Learning Topic
           </h2>
+          <p className="text-xs text-[#6E6D6A] dark:text-[#8A8A8E] mt-0.5">
+            Organize and color-code your learning log categories.
+          </p>
         </div>
 
         {serverError && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
+          <div className="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs">
             {serverError}
           </div>
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+            <label className="block text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] mb-1">
               Topic Name
             </label>
             <input
               {...register("name")}
               type="text"
-              placeholder="e.g. Distributed Systems, Rust, Next.js"
-              className={`w-full px-3 py-2 bg-[#090a0f] border rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-1 transition-colors ${
-                errors.name
-                  ? "border-rose-500/50 focus:ring-rose-500"
-                  : "border-[#1e2230] focus:border-emerald-500/50 focus:ring-emerald-500/50"
-              }`}
+              placeholder="e.g. Next.js, Rust, System Design"
+              className="w-full px-3.5 py-2 bg-transparent border border-[#E6E4DD] dark:border-[#222225] rounded-lg text-sm text-[#111110] dark:text-[#EDEDEC] placeholder-[#6E6D6A]/50 focus:outline-none focus:border-[#111110] dark:focus:border-[#EDEDEC]"
             />
             {errors.name && (
-              <p className="text-xs text-rose-400 mt-1">{errors.name.message}</p>
+              <p className="text-xs text-rose-500 mt-1">{errors.name.message}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-              Badge Color
+            <label className="block text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] mb-1">
+              Color Tag
             </label>
             <div className="flex items-center gap-2 mb-2 flex-wrap">
-              {PRESET_COLORS.map((c) => (
+              {PRESET_COLORS.map((color) => (
                 <button
-                  key={c}
+                  key={color}
                   type="button"
-                  onClick={() => setValue("color_hex", c)}
-                  className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 flex items-center justify-center ${
-                    selectedColor.toUpperCase() === c.toUpperCase()
-                      ? "border-white scale-110 ring-2 ring-emerald-500/50"
-                      : "border-transparent"
+                  onClick={() => setValue("color_hex", color)}
+                  className={`w-6 h-6 rounded-full transition-transform ${
+                    selectedColor === color
+                      ? "scale-125 ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#121214] ring-[#111110] dark:ring-[#EDEDEC]"
+                      : "hover:scale-110"
                   }`}
-                  style={{ backgroundColor: c }}
+                  style={{ backgroundColor: color }}
                 />
               ))}
             </div>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
-                  <Palette className="w-4 h-4" />
-                </div>
-                <input
-                  {...register("color_hex")}
-                  type="text"
-                  placeholder="#10B981"
-                  className="w-full pl-9 pr-3 py-1.5 bg-[#090a0f] border border-[#1e2230] rounded-lg text-xs text-zinc-200 uppercase font-mono focus:outline-none focus:border-emerald-500/50"
-                />
-              </div>
-              <div
-                className="w-8 h-8 rounded-lg border border-[#1e2230] shrink-0"
-                style={{ backgroundColor: selectedColor || "#10B981" }}
-              />
-            </div>
+            <input
+              {...register("color_hex")}
+              type="text"
+              placeholder="#10B981"
+              className="w-full px-3.5 py-1.5 bg-transparent border border-[#E6E4DD] dark:border-[#222225] rounded-lg text-xs font-mono text-[#111110] dark:text-[#EDEDEC] focus:outline-none focus:border-[#111110] dark:focus:border-[#EDEDEC]"
+            />
             {errors.color_hex && (
-              <p className="text-xs text-rose-400 mt-1">
+              <p className="text-xs text-rose-500 mt-1">
                 {errors.color_hex.message}
               </p>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1e2230]">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E6E4DD] dark:border-[#222225]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-zinc-400 hover:text-white rounded-lg hover:bg-[#1e2230] transition-colors"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || mutation.isPending}
-              className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-black text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5"
+              className="px-4 py-1.5 bg-[#111110] dark:bg-[#EDEDEC] hover:opacity-90 disabled:opacity-50 text-white dark:text-black font-mono text-xs font-medium rounded-lg transition-all flex items-center gap-1.5"
             >
               {isSubmitting || mutation.isPending ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Creating...
+                  <span>Creating...</span>
                 </>
               ) : (
-                "Create Topic"
+                <span>Create Topic</span>
               )}
             </button>
           </div>
@@ -198,4 +183,3 @@ export function CreateTopicModal({ isOpen, onClose, onCreated }: CreateTopicModa
     </div>
   );
 }
-

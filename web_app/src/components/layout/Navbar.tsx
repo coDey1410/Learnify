@@ -13,28 +13,24 @@ export function Navbar() {
   if (isAuthPage) return null;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#1e2230] bg-[#090a0f]/80 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-8">
+    <header className="sticky top-0 z-40 w-full border-b border-[#E6E4DD] dark:border-[#222225] bg-[#FAF9F6]/90 dark:bg-[#0A0A0B]/90 backdrop-blur-md">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+        <div className="flex items-center gap-6 sm:gap-8">
           <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:bg-emerald-500/20 transition-colors">
-              <Flame className="w-5 h-5 text-emerald-400" />
-            </div>
-            <span className="font-bold text-lg tracking-tight text-white group-hover:text-emerald-400 transition-colors">
+            <span className="font-serif text-xl tracking-tight text-[#111110] dark:text-[#EDEDEC] font-normal group-hover:opacity-75 transition-opacity">
               Learnify
             </span>
           </Link>
 
-          <nav className="flex items-center gap-1 text-sm">
+          <nav className="flex items-center gap-1 text-xs">
             <Link
               href="/explore"
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md font-medium transition-colors ${
+              className={`px-2.5 py-1 rounded transition-colors ${
                 pathname === "/explore"
-                  ? "bg-[#1e2230] text-emerald-400"
-                  : "text-zinc-400 hover:text-white hover:bg-[#161922]"
+                  ? "text-[#111110] dark:text-[#EDEDEC] font-semibold bg-black/5 dark:bg-white/5"
+                  : "text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC]"
               }`}
             >
-              <Compass className="w-4 h-4" />
               Explore
             </Link>
 
@@ -42,24 +38,22 @@ export function Navbar() {
               <>
                 <Link
                   href="/dashboard"
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md font-medium transition-colors ${
+                  className={`px-2.5 py-1 rounded transition-colors ${
                     pathname === "/dashboard"
-                      ? "bg-[#1e2230] text-emerald-400"
-                      : "text-zinc-400 hover:text-white hover:bg-[#161922]"
+                      ? "text-[#111110] dark:text-[#EDEDEC] font-semibold bg-black/5 dark:bg-white/5"
+                      : "text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC]"
                   }`}
                 >
-                  <LayoutDashboard className="w-4 h-4" />
                   Dashboard
                 </Link>
                 <Link
                   href="/compose"
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md font-medium transition-colors ${
+                  className={`px-2.5 py-1 rounded transition-colors ${
                     pathname === "/compose"
-                      ? "bg-[#1e2230] text-emerald-400"
-                      : "text-zinc-400 hover:text-white hover:bg-[#161922]"
+                      ? "text-[#111110] dark:text-[#EDEDEC] font-semibold bg-black/5 dark:bg-white/5"
+                      : "text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC]"
                   }`}
                 >
-                  <PenSquare className="w-4 h-4" />
                   Compose
                 </Link>
               </>
@@ -70,27 +64,27 @@ export function Navbar() {
         <div className="flex items-center gap-3">
           {isAuthenticated && user ? (
             <>
-              {/* Streak badge */}
+              {/* Compact streak badge */}
               <div
                 title={`Current Streak: ${user.current_streak} days (Longest: ${user.longest_streak} days)`}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold"
+                className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#E6E4DD] dark:border-[#222225] bg-white dark:bg-[#121214] text-xs font-mono tabular-nums text-[#111110] dark:text-[#EDEDEC]"
               >
-                <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                <span>{user.current_streak}d streak</span>
+                <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                <span>{user.current_streak}d</span>
               </div>
 
               {/* Profile Link */}
               <Link
                 href={`/u/${user.username}`}
-                className="flex items-center gap-2 text-sm text-zinc-300 hover:text-white px-2 py-1 rounded-md hover:bg-[#161922] transition-colors"
+                className="flex items-center gap-2 text-xs text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] px-2 py-1 rounded transition-colors"
               >
-                <div className="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-300">
+                <div className="w-6 h-6 rounded-full bg-neutral-200 dark:bg-neutral-800 border border-[#E6E4DD] dark:border-[#222225] flex items-center justify-center text-[10px] font-mono text-[#111110] dark:text-[#EDEDEC]">
                   {user.display_name?.charAt(0).toUpperCase() || (
-                    <UserIcon className="w-3.5 h-3.5" />
+                    <UserIcon className="w-3 h-3" />
                   )}
                 </div>
-                <span className="hidden sm:inline font-medium">
-                  {user.display_name || user.username}
+                <span className="hidden sm:inline font-mono">
+                  @{user.username}
                 </span>
               </Link>
 
@@ -98,22 +92,22 @@ export function Navbar() {
               <button
                 onClick={logout}
                 title="Log out"
-                className="p-1.5 rounded-md text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                className="p-1.5 text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-rose-500 transition-colors rounded"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3.5 h-3.5" />
               </button>
             </>
           ) : (
-            <div className="flex items-center gap-2 text-sm">
+            <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="px-3 py-1.5 text-zinc-300 hover:text-white transition-colors"
+                className="px-3 py-1.5 text-xs text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] transition-colors"
               >
-                Sign In
+                Log In
               </Link>
               <Link
                 href="/register"
-                className="px-3.5 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 text-black font-semibold transition-colors"
+                className="px-3 py-1.5 text-xs bg-[#111110] dark:bg-[#EDEDEC] text-white dark:text-black rounded font-medium hover:opacity-90 transition-opacity"
               >
                 Get Started
               </Link>
@@ -124,4 +118,3 @@ export function Navbar() {
     </header>
   );
 }
-

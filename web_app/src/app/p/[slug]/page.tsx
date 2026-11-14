@@ -5,23 +5,18 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
-  Calendar,
-  Clock,
   Heart,
   MessageSquare,
   Share2,
   Check,
   Loader2,
-  User as UserIcon,
-  Tag,
 } from "lucide-react";
 import apiClient from "@/lib/api-client";
 import { PostDetailResponse, LikeToggleResponse } from "@/types/api";
 import { formatDate } from "@/lib/utils";
-import { ModerationBadge } from "@/components/posts/ModerationBadge";
-import { RevisionCard } from "@/components/posts/RevisionCard";
 import { CommentSection } from "@/components/comments/CommentSection";
 import { useAuth } from "@/components/providers/AuthProvider";
 
@@ -68,7 +63,6 @@ export default function PostDetailPage() {
     if (!post || isLiking) return;
 
     setIsLiking(true);
-    // Optimistic UI update
     const previousLiked = isLiked;
     const previousCount = likesCount;
     setIsLiked(!previousLiked);
@@ -81,7 +75,6 @@ export default function PostDetailPage() {
       setIsLiked(res.data.liked);
       setLikesCount(res.data.likes_count);
     } catch {
-      // Revert on error
       setIsLiked(previousLiked);
       setLikesCount(previousCount);
     } finally {
@@ -100,164 +93,150 @@ export default function PostDetailPage() {
   if (isLoading) {
     return (
       <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
+        <Loader2 className="w-6 h-6 animate-spin text-[#6E6D6A] dark:text-[#8A8A8E]" />
       </div>
     );
   }
 
   if (error || !post) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-white mb-2">404 - Post Not Found</h1>
-        <p className="text-sm text-zinc-400 mb-6">
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+        <h1 className="font-serif text-3xl text-[#111110] dark:text-[#EDEDEC] mb-2">
+          Post Not Found
+        </h1>
+        <p className="text-xs text-[#6E6D6A] dark:text-[#8A8A8E] mb-6 font-mono">
           {error || "The requested article does not exist or has been removed."}
         </p>
         <Link
           href="/dashboard"
-          className="px-4 py-2 bg-emerald-500 text-black font-semibold text-xs rounded-lg hover:bg-emerald-600 transition-colors inline-flex items-center gap-2"
+          className="px-4 py-2 bg-[#111110] dark:bg-[#EDEDEC] text-white dark:text-black font-mono text-xs rounded hover:opacity-90 transition-opacity inline-flex items-center gap-2"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Dashboard</span>
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Dashboard</span>
         </Link>
       </div>
     );
   }
 
-  const topicColor = post.topic?.color_hex || "#10B981";
-
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-      {/* Back button & Actions */}
-      <div className="flex items-center justify-between gap-4 mb-8">
+    <article className="max-w-2xl mx-auto px-4 sm:px-6 py-12 pb-32">
+      {/* Top Navigation */}
+      <div className="flex items-center justify-between gap-4 mb-10">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Dashboard</span>
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Dashboard</span>
         </Link>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleCopyLink}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#11131a] border border-[#1e2230] text-zinc-400 hover:text-white text-xs font-medium transition-colors"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-emerald-400">Copied Link</span>
-              </>
-            ) : (
-              <>
-                <Share2 className="w-3.5 h-3.5" />
-                <span>Share</span>
-              </>
-            )}
-          </button>
-        </div>
+        {post.topic && (
+          <span className="font-mono text-xs text-[#6E6D6A] dark:text-[#8A8A8E] flex items-center gap-1.5">
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: post.topic.color_hex }}
+            />
+            <span>{post.topic.name}</span>
+          </span>
+        )}
       </div>
 
-      {/* Post Metadata Header */}
-      <header className="mb-8 pb-6 border-b border-[#1e2230]">
-        <div className="flex items-center gap-2 mb-3">
-          <ModerationBadge status={post.moderation_status} />
-          {post.topic && (
-            <span
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
-              style={{
-                backgroundColor: `${topicColor}1A`,
-                color: topicColor,
-                border: `1px solid ${topicColor}40`,
-              }}
-            >
-              {post.topic.name}
-            </span>
-          )}
-          <span className="text-xs text-zinc-500 flex items-center gap-1">
-            <Calendar className="w-3 h-3" />
-            {formatDate(post.published_date)}
-          </span>
-        </div>
-
-        {post.moderation_status === "NEEDS_REVISION" && (
-          <RevisionCard
-            postId={post.id}
-            feedback={post.review_feedback}
-            postTitle={post.title}
-            showEditButton={true}
-          />
-        )}
-
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight mb-4">
+      {/* Editorial Header */}
+      <header className="mb-10 pb-8 border-b border-[#E6E4DD] dark:border-[#222225]">
+        <h1 className="font-serif text-4xl sm:text-5xl font-normal tracking-tight text-[#111110] dark:text-[#EDEDEC] leading-[1.18] mb-6">
           {post.title}
         </h1>
 
-        {/* Author info */}
-        <div className="flex items-center justify-between pt-2">
+        {/* Subtle Monochrome Byline */}
+        <div className="flex items-center justify-between text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] pt-2">
           <Link
             href={`/u/${post.author.username}`}
-            className="flex items-center gap-2.5 group"
+            className="hover:text-[#111110] dark:hover:text-[#EDEDEC] transition-colors"
           >
-            <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-300">
-              {post.author.display_name?.charAt(0).toUpperCase() || (
-                <UserIcon className="w-4 h-4" />
-              )}
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-zinc-200 group-hover:text-emerald-400 transition-colors">
-                {post.author.display_name}
-              </p>
-              <p className="text-xs text-zinc-500 font-mono">
-                @{post.author.username}
-              </p>
-            </div>
+            <span>{post.author.display_name}</span>
+            <span className="ml-1 opacity-70">(@{post.author.username})</span>
           </Link>
 
-          {/* Social Stats */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleLikeToggle}
-              disabled={isLiking}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
-                isLiked
-                  ? "bg-rose-500/10 border-rose-500/40 text-rose-400"
-                  : "bg-[#11131a] border-[#1e2230] text-zinc-400 hover:text-white"
-              }`}
-            >
-              <Heart
-                className={`w-3.5 h-3.5 ${
-                  isLiked ? "fill-rose-500 text-rose-500" : ""
-                }`}
-              />
-              <span>{likesCount}</span>
-            </button>
-
-            <a
-              href="#comments"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#11131a] border border-[#1e2230] text-zinc-400 hover:text-white text-xs transition-colors"
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>{commentsCount}</span>
-            </a>
-          </div>
+          <span className="tabular-nums">{formatDate(post.published_date)}</span>
         </div>
       </header>
 
-      {/* Markdown Content */}
-      <div className="prose prose-invert max-w-none text-zinc-200 leading-relaxed font-sans mb-12">
+      {/* Editorial Essay Body with generous line-height leading-[1.8] */}
+      <div className="prose dark:prose-invert max-w-none font-sans text-[17px] leading-[1.8] text-[#111110] dark:text-[#EDEDEC] mb-16">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>
           {post.content_markdown}
         </ReactMarkdown>
       </div>
 
-      {/* Discussion & Comments Section */}
-      <CommentSection
-        postId={post.id}
-        postAuthorId={post.user_id}
-        initialCount={post.comments_count}
-        onCommentCountChange={(newCount) => setCommentsCount(newCount)}
-      />
+      {/* Discussion & Comments */}
+      <section id="comments" className="pt-10 border-t border-[#E6E4DD] dark:border-[#222225]">
+        <CommentSection
+          postId={post.id}
+          postAuthorId={post.user_id}
+          initialCount={post.comments_count}
+          onCommentCountChange={(newCount) => setCommentsCount(newCount)}
+        />
+      </section>
+
+      {/* Minimalist Floating Action Bar (Like with Spring Pop + Comment Trigger) */}
+      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 p-1 rounded-full border border-[#E6E4DD] dark:border-[#222225] bg-white/95 dark:bg-[#121214]/95 backdrop-blur-md shadow-xl text-xs font-mono">
+        {/* Like Button with optimistic spring pop */}
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.85 }}
+          onClick={handleLikeToggle}
+          disabled={isLiking}
+          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-colors ${
+            isLiked
+              ? "text-[#F43F5E] bg-[#F43F5E]/10"
+              : "text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] hover:bg-black/5 dark:hover:bg-white/5"
+          }`}
+          title="Like this essay"
+        >
+          <motion.span
+            animate={isLiked ? { scale: [1, 1.35, 1] } : { scale: 1 }}
+            transition={{ type: "spring", stiffness: 450, damping: 20 }}
+            className="flex items-center"
+          >
+            <Heart
+              className={`w-3.5 h-3.5 ${
+                isLiked ? "fill-[#F43F5E] text-[#F43F5E]" : ""
+              }`}
+            />
+          </motion.span>
+          <span className="tabular-nums font-medium">{likesCount}</span>
+        </motion.button>
+
+        {/* Comment Trigger */}
+        <a
+          href="#comments"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+          title="Jump to discussion"
+        >
+          <MessageSquare className="w-3.5 h-3.5" />
+          <span className="tabular-nums font-medium">{commentsCount}</span>
+        </a>
+
+        {/* Share Link */}
+        <button
+          type="button"
+          onClick={handleCopyLink}
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+          title="Copy link"
+        >
+          {copied ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-emerald-500" />
+              <span className="text-emerald-500">Copied</span>
+            </>
+          ) : (
+            <>
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Share</span>
+            </>
+          )}
+        </button>
+      </div>
     </article>
   );
 }
-

@@ -8,22 +8,21 @@ import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { motion, AnimatePresence } from "framer-motion";
 import {
+  ArrowLeft,
+  Loader2,
+  ChevronDown,
+  CheckCircle2,
+  AlertCircle,
   PenSquare,
   Eye,
-  Loader2,
-  ArrowLeft,
-  Sparkles,
-  Link as LinkIcon,
-  RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
 import apiClient from "@/lib/api-client";
 import { TopicResponse, PostDetailResponse, PostUpdateRequest } from "@/types/api";
 import { getApiErrorMessage } from "@/lib/utils";
-import { ModerationBadge } from "@/components/posts/ModerationBadge";
-import { RevisionCard } from "@/components/posts/RevisionCard";
 
 const postSchema = z.object({
   topic_id: z.string().uuid("Please select a topic tag"),
@@ -39,7 +38,7 @@ const postSchema = z.object({
 
 type PostFormData = z.infer<typeof postSchema>;
 
-function ComposeForm() {
+function ZenComposerForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -49,6 +48,7 @@ function ComposeForm() {
   const editPostId = searchParams.get("edit_post_id");
 
   const [activeTab, setActiveTab] = useState<"write" | "preview">("write");
+  const [showRevisionList, setShowRevisionList] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
   // Auth Guard
@@ -126,7 +126,6 @@ function ComposeForm() {
   const mutation = useMutation({
     mutationFn: async (data: PostFormData) => {
       if (editPostId) {
-        // Resubmit / Update existing post
         const updatePayload: PostUpdateRequest = {
           topic_id: data.topic_id,
           title: data.title.trim(),
@@ -138,7 +137,6 @@ function ComposeForm() {
         );
         return res.data;
       } else {
-        // Create new post
         const trimmedSourceLogId =
           sourceLogId && sourceLogId.trim().length > 0 ? sourceLogId.trim() : null;
         const createPayload = {
@@ -152,7 +150,7 @@ function ComposeForm() {
         return res.data;
       }
     },
-    onSuccess: (savedPost) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
@@ -172,227 +170,207 @@ function ComposeForm() {
     mutation.mutate(data);
   };
 
+  const revisionCount =
+    existingPost?.review_feedback?.actionable_fixes?.length ||
+    (existingPost?.review_feedback ? 1 : 0);
+
   if (authLoading || (editPostId && postLoading)) {
     return (
       <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
+        <Loader2 className="w-6 h-6 animate-spin text-[#6E6D6A] dark:text-[#8A8A8E]" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div className="max-w-2xl mx-auto pt-12 pb-32 px-4 sm:px-6">
+      {/* Top Zen Utility Header */}
+      <div className="flex items-center justify-between gap-4 mb-8">
+        <Link
+          href="/dashboard"
+          className="text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] transition-colors inline-flex items-center gap-1"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Dashboard</span>
+        </Link>
+
         <div className="flex items-center gap-3">
-          <Link
-            href="/dashboard"
-            className="p-2 rounded-lg bg-[#11131a] border border-[#1e2230] text-zinc-400 hover:text-white transition-colors"
+          {/* Topic Selector */}
+          <select
+            {...register("topic_id")}
+            className="text-xs font-mono bg-transparent border border-[#E6E4DD] dark:border-[#222225] rounded-full px-3 py-1 text-[#111110] dark:text-[#EDEDEC] focus:outline-none"
           >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <div>
-            <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-              <PenSquare className="w-5 h-5 text-emerald-400" />
-              <span>
-                {editPostId ? "Edit & Resubmit Article" : "Compose Public Article"}
-              </span>
-            </h1>
-            <p className="text-xs text-zinc-400">
-              {editPostId
-                ? "Address the editorial feedback and resubmit for automated review."
-                : "Share your insights with the world. Posts undergo automated quality review."}
-            </p>
-          </div>
-        </div>
+            {topics.map((t) => (
+              <option key={t.id} value={t.id} className="bg-white dark:bg-[#121214]">
+                {t.name}
+              </option>
+            ))}
+          </select>
 
-        <div className="flex items-center gap-2">
-          {existingPost && (
-            <ModerationBadge status={existingPost.moderation_status} />
-          )}
-
-          {sourceLogId && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
-              <LinkIcon className="w-3.5 h-3.5" />
-              <span>Promoting Log #{sourceLogId.slice(0, 8)}</span>
-            </div>
-          )}
+          {/* Submit Action */}
+          <button
+            type="button"
+            onClick={handleSubmit(onSubmit)}
+            disabled={isSubmitting || mutation.isPending}
+            className="px-4 py-1 text-xs font-mono font-medium rounded-full bg-[#111110] dark:bg-[#EDEDEC] text-white dark:text-black hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center gap-1.5"
+          >
+            {isSubmitting || mutation.isPending ? (
+              <>
+                <Loader2 className="w-3 h-3 animate-spin" />
+                <span>Saving...</span>
+              </>
+            ) : editPostId ? (
+              <span>Resubmit</span>
+            ) : (
+              <span>Publish</span>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Revision Card if flagged */}
+      {/* Collapsible Checklist Pill for NEEDS_REVISION post */}
       {existingPost?.moderation_status === "NEEDS_REVISION" && (
-        <RevisionCard
-          postId={existingPost.id}
-          feedback={existingPost.review_feedback}
-          postTitle={existingPost.title}
-          showEditButton={false}
-        />
-      )}
+        <div className="mb-8">
+          <button
+            type="button"
+            onClick={() => setShowRevisionList((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#F43F5E]/30 bg-[#F43F5E]/5 text-[#F43F5E] text-xs font-mono hover:bg-[#F43F5E]/10 transition-colors"
+          >
+            <AlertCircle className="w-3 h-3" />
+            <span>
+              {revisionCount} revision suggestion{revisionCount === 1 ? "" : "s"}
+            </span>
+            <ChevronDown
+              className={`w-3 h-3 transition-transform ${
+                showRevisionList ? "rotate-180" : ""
+              }`}
+            />
+          </button>
 
-      {/* Under review banner */}
-      {existingPost?.moderation_status === "UNDER_REVIEW" && (
-        <div className="p-4 mb-4 rounded-xl bg-cyan-950/20 border border-cyan-500/30 text-cyan-300 text-xs flex items-center gap-3">
-          <Loader2 className="w-4 h-4 animate-spin text-cyan-400 shrink-0" />
-          <span>
-            This post is currently <strong>Under Review</strong> by our automated AI editor.
-            Results will refresh automatically.
-          </span>
+          <AnimatePresence>
+            {showRevisionList && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                className="overflow-hidden mt-3"
+              >
+                <div className="p-4 rounded-lg border border-[#E6E4DD] dark:border-[#222225] bg-white dark:bg-[#121214] text-xs space-y-3">
+                  {existingPost.review_feedback?.summary && (
+                    <p className="text-[#111110] dark:text-[#EDEDEC] leading-relaxed">
+                      <strong>AI Summary:</strong> {existingPost.review_feedback.summary}
+                    </p>
+                  )}
+                  {existingPost.review_feedback?.actionable_fixes &&
+                    existingPost.review_feedback.actionable_fixes.length > 0 && (
+                      <ul className="space-y-1.5 text-[#6E6D6A] dark:text-[#8A8A8E]">
+                        {existingPost.review_feedback.actionable_fixes.map((fix, idx) => (
+                          <li key={idx} className="flex items-start gap-2 leading-relaxed">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#F43F5E] shrink-0 mt-0.5" />
+                            <span>{fix}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
 
+      {/* Error notification */}
       {serverError && (
-        <div className="mb-6 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm">
+        <div className="mb-6 p-3 rounded border border-rose-500/30 bg-rose-500/10 text-xs text-rose-500">
           {serverError}
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Post Title */}
-          <div className="md:col-span-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-              Title
-            </label>
-            <input
-              {...register("title")}
-              type="text"
-              placeholder="e.g. How I Built a Resilient JWT Interceptor with Queued Refreshes"
-              className={`w-full px-3.5 py-2.5 bg-[#11131a] border rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-1 transition-colors ${
-                errors.title
-                  ? "border-rose-500/50 focus:ring-rose-500"
-                  : "border-[#1e2230] focus:border-emerald-500/50 focus:ring-emerald-500/50"
-              }`}
-            />
-            {errors.title && (
-              <p className="text-xs text-rose-400 mt-1">{errors.title.message}</p>
-            )}
-          </div>
+      {/* Zen Writing Canvas */}
+      <form onSubmit={handleSubmit(onSubmit)}>
+        {/* Title Input in font-serif text-3xl */}
+        <input
+          {...register("title")}
+          type="text"
+          placeholder="Title..."
+          autoFocus
+          className="w-full bg-transparent border-none outline-none focus:ring-0 font-serif text-3xl sm:text-4xl text-[#111110] dark:text-[#EDEDEC] placeholder-[#6E6D6A]/30 tracking-tight font-normal leading-tight mb-6"
+        />
+        {errors.title && (
+          <p className="text-xs text-rose-500 mb-4">{errors.title.message}</p>
+        )}
 
-          {/* Topic Selector */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-              Topic Tag
-            </label>
-            <select
-              {...register("topic_id")}
-              className="w-full px-3 py-2.5 bg-[#11131a] border border-[#1e2230] rounded-lg text-sm text-zinc-100 focus:outline-none focus:border-emerald-500/50"
-            >
-              {topics.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            {errors.topic_id && (
-              <p className="text-xs text-rose-400 mt-1">
-                {errors.topic_id.message}
+        {/* Writing Canvas / Preview Canvas */}
+        {activeTab === "write" ? (
+          <textarea
+            {...register("content_markdown")}
+            placeholder="Tell your story or break down technical insights in Markdown..."
+            rows={18}
+            className="w-full bg-transparent border-none outline-none focus:ring-0 font-sans text-[15px] sm:text-base leading-[1.8] text-[#111110] dark:text-[#EDEDEC] placeholder-[#6E6D6A]/30 resize-none min-h-[480px]"
+          />
+        ) : (
+          <div className="prose dark:prose-invert max-w-none font-sans text-[15px] sm:text-base leading-[1.8] text-[#111110] dark:text-[#EDEDEC] min-h-[480px]">
+            {contentMarkdown ? (
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {contentMarkdown}
+              </ReactMarkdown>
+            ) : (
+              <p className="text-[#6E6D6A] dark:text-[#8A8A8E] italic">
+                Nothing to preview yet. Switch back to &apos;Write&apos; to compose your essay.
               </p>
             )}
           </div>
-        </div>
-
-        {/* Split-pane Markdown Editor */}
-        <div className="bg-[#11131a] border border-[#1e2230] rounded-xl overflow-hidden shadow-xl">
-          {/* Editor Tabs / Toolbar */}
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#1e2230] bg-[#0c0e14]">
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab("write")}
-                className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-                  activeTab === "write"
-                    ? "bg-[#1e2230] text-emerald-400"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                <PenSquare className="w-3.5 h-3.5" />
-                Write
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("preview")}
-                className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-                  activeTab === "preview"
-                    ? "bg-[#1e2230] text-emerald-400"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                <Eye className="w-3.5 h-3.5" />
-                Live Preview
-              </button>
-            </div>
-
-            <div className="text-[11px] text-zinc-500 font-mono hidden sm:block">
-              Markdown & GFM supported
-            </div>
-          </div>
-
-          {/* Editor Body */}
-          <div className="p-4 min-h-[360px]">
-            {activeTab === "write" ? (
-              <textarea
-                {...register("content_markdown")}
-                rows={16}
-                placeholder="Write your article in Markdown... Must contain genuine educational insights or code breakdown (minimum ~50 words) to pass automated quality review."
-                className="w-full h-full bg-transparent border-0 text-sm text-zinc-200 placeholder-zinc-600 focus:outline-none font-mono resize-y leading-relaxed"
-              />
-            ) : (
-              <div className="prose prose-invert max-w-none text-zinc-200 min-h-[360px] leading-relaxed">
-                {contentMarkdown ? (
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {contentMarkdown}
-                  </ReactMarkdown>
-                ) : (
-                  <p className="text-zinc-600 italic">
-                    Nothing to preview yet. Switch to &apos;Write&apos; tab to add content.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-          {errors.content_markdown && (
-            <div className="px-4 pb-3">
-              <p className="text-xs text-rose-400">
-                {errors.content_markdown.message}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Footer Actions */}
-        <div className="flex items-center justify-between pt-2">
-          <Link
-            href="/dashboard"
-            className="text-xs text-zinc-400 hover:text-white transition-colors"
-          >
-            Discard & Return to Dashboard
-          </Link>
-
-          <button
-            type="submit"
-            disabled={isSubmitting || mutation.isPending}
-            className="px-6 py-2.5 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-black font-bold text-sm rounded-lg transition-all flex items-center gap-2 shadow-lg shadow-emerald-500/10 cursor-pointer"
-          >
-            {isSubmitting || mutation.isPending ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                {editPostId ? "Updating..." : "Publishing..."}
-              </>
-            ) : editPostId ? (
-              <>
-                <RotateCcw className="w-4 h-4" />
-                Update & Resubmit Post
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                Publish Public Post
-              </>
-            )}
-          </button>
-        </div>
+        )}
+        {errors.content_markdown && (
+          <p className="text-xs text-rose-500 mt-2">
+            {errors.content_markdown.message}
+          </p>
+        )}
       </form>
+
+      {/* Floating Bottom Segmented Pill (Write | Preview) */}
+      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-30 flex items-center p-1 rounded-full border border-[#E6E4DD] dark:border-[#222225] bg-white/95 dark:bg-[#121214]/95 backdrop-blur-md shadow-xl text-xs font-mono">
+        <button
+          type="button"
+          onClick={() => setActiveTab("write")}
+          className={`relative px-4 py-1.5 rounded-full transition-colors flex items-center gap-1.5 ${
+            activeTab === "write"
+              ? "text-[#111110] dark:text-[#EDEDEC] font-medium"
+              : "text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC]"
+          }`}
+        >
+          <PenSquare className="w-3.5 h-3.5" />
+          <span>Write</span>
+          {activeTab === "write" && (
+            <motion.div
+              layoutId="activeComposerThumb"
+              className="absolute inset-0 bg-black/5 dark:bg-white/10 rounded-full -z-10"
+              transition={{ type: "spring", stiffness: 450, damping: 32 }}
+            />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("preview")}
+          className={`relative px-4 py-1.5 rounded-full transition-colors flex items-center gap-1.5 ${
+            activeTab === "preview"
+              ? "text-[#111110] dark:text-[#EDEDEC] font-medium"
+              : "text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC]"
+          }`}
+        >
+          <Eye className="w-3.5 h-3.5" />
+          <span>Preview</span>
+          {activeTab === "preview" && (
+            <motion.div
+              layoutId="activeComposerThumb"
+              className="absolute inset-0 bg-black/5 dark:bg-white/10 rounded-full -z-10"
+              transition={{ type: "spring", stiffness: 450, damping: 32 }}
+            />
+          )}
+        </button>
+      </div>
     </div>
   );
 }
@@ -402,11 +380,11 @@ export default function ComposePage() {
     <Suspense
       fallback={
         <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
+          <Loader2 className="w-6 h-6 animate-spin text-[#6E6D6A] dark:text-[#8A8A8E]" />
         </div>
       }
     >
-      <ComposeForm />
+      <ZenComposerForm />
     </Suspense>
   );
 }

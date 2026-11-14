@@ -8,13 +8,14 @@ backend_dir = Path(__file__).resolve().parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
+import os
 from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.core.config import settings
-from app.models import Base
+from app.models import Base, OTPCode
 
 # Alembic Config object
 config = context.config
@@ -23,8 +24,14 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Override sqlalchemy.url with application settings
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
+# Override sqlalchemy.url with application settings / DIRECT_URL
+db_url = os.environ.get("DIRECT_URL") or getattr(settings, "DIRECT_URL", None) or settings.DATABASE_URL
+if db_url.startswith("postgres://"):
+    db_url = "postgresql+asyncpg://" + db_url[len("postgres://"):]
+elif db_url.startswith("postgresql://") and not db_url.startswith("postgresql+asyncpg://"):
+    db_url = "postgresql+asyncpg://" + db_url[len("postgresql://"):]
+
+config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 # Target metadata for autogenerate support
 target_metadata = Base.metadata

@@ -8,11 +8,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   X,
   Loader2,
-  BookOpen,
   Calendar,
   Clock,
   Plus,
-  FileText,
   AlertCircle,
 } from "lucide-react";
 import apiClient from "@/lib/api-client";
@@ -78,7 +76,7 @@ export function LogEntryModal({
   } = useForm<LogFormData>({
     resolver: zodResolver(logSchema),
     defaultValues: {
-      topic_id: topics[0]?.id || "",
+      topic_id: "",
       title: "",
       notes: "",
       duration_minutes: 30,
@@ -89,6 +87,10 @@ export function LogEntryModal({
   const selectedDate = watch("learned_date");
   const selectedTopicId = watch("topic_id");
 
+  if (!selectedTopicId && topics.length > 0) {
+    setValue("topic_id", topics[0].id);
+  }
+
   const mutation = useMutation({
     mutationFn: async (data: LogFormData) => {
       const res = await apiClient.post<LearningLogResponse>("/logs/", data);
@@ -98,18 +100,12 @@ export function LogEntryModal({
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["topics"] });
       await refreshUser();
-      reset({
-        topic_id: topics[0]?.id || "",
-        title: "",
-        notes: "",
-        duration_minutes: 30,
-        learned_date: todayStr,
-      });
+      reset();
       onClose();
     },
     onError: (err: unknown) => {
       setServerError(
-        getApiErrorMessage(err, "Failed to save learning log. Please try again.")
+        getApiErrorMessage(err, "Failed to save learning activity. Please try again.")
       );
     },
   });
@@ -122,31 +118,26 @@ export function LogEntryModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      <div className="w-full max-w-lg bg-[#11131a] border border-[#1e2230] rounded-xl p-6 shadow-2xl relative my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+      <div className="w-full max-w-lg bg-white dark:bg-[#121214] border border-[#E6E4DD] dark:border-[#222225] rounded-xl p-6 shadow-2xl relative my-8 text-[#111110] dark:text-[#EDEDEC]">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#1e2230] transition-colors"
+          className="absolute top-4 right-4 p-1 rounded text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex items-center gap-2 mb-5">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <BookOpen className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-white tracking-tight">
-              Log Learning Activity
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Record what you learned to extend your streak.
-            </p>
-          </div>
+        <div className="mb-5">
+          <h2 className="font-serif text-2xl font-normal tracking-tight text-[#111110] dark:text-[#EDEDEC]">
+            Log Learning Activity
+          </h2>
+          <p className="text-xs text-[#6E6D6A] dark:text-[#8A8A8E] mt-0.5">
+            Record what you learned to extend your daily streak.
+          </p>
         </div>
 
         {serverError && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+          <div className="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{serverError}</span>
           </div>
@@ -155,68 +146,47 @@ export function LogEntryModal({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Topic Selector */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E]">
                 Topic
               </label>
               <button
                 type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenCreateTopic();
-                }}
-                className="text-xs text-emerald-400 hover:underline flex items-center gap-1 font-medium"
+                onClick={onOpenCreateTopic}
+                className="text-xs font-mono text-[#111110] dark:text-[#EDEDEC] hover:underline flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" />
-                New Topic
+                <span>New Topic</span>
               </button>
             </div>
-            {topics.length === 0 ? (
-              <div className="p-3 bg-[#090a0f] border border-[#1e2230] rounded-lg text-xs text-zinc-400 flex items-center justify-between">
-                <span>No topics yet. Create your first topic to log learning.</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenCreateTopic();
-                  }}
-                  className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-semibold rounded"
-                >
-                  Create
-                </button>
-              </div>
-            ) : (
-              <select
-                {...register("topic_id")}
-                value={selectedTopicId || topics[0]?.id}
-                onChange={(e) => setValue("topic_id", e.target.value)}
-                className="w-full px-3 py-2 bg-[#090a0f] border border-[#1e2230] rounded-lg text-sm text-zinc-100 focus:outline-none focus:border-emerald-500/50"
-              >
-                {topics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            )}
+            <select
+              {...register("topic_id")}
+              className="w-full px-3 py-2 bg-transparent border border-[#E6E4DD] dark:border-[#222225] rounded-lg text-sm text-[#111110] dark:text-[#EDEDEC] focus:outline-none focus:border-[#111110] dark:focus:border-[#EDEDEC]"
+            >
+              {topics.map((t) => (
+                <option key={t.id} value={t.id} className="bg-white dark:bg-[#121214]">
+                  {t.name}
+                </option>
+              ))}
+            </select>
             {errors.topic_id && (
-              <p className="text-xs text-rose-400 mt-1">{errors.topic_id.message}</p>
+              <p className="text-xs text-rose-500 mt-1">{errors.topic_id.message}</p>
             )}
           </div>
 
-          {/* Grace Window Date Selector */}
+          {/* Date Selector (Grace Window Enforcement) */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-              Activity Date (Grace Window)
+            <label className="block text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] mb-1">
+              Learned Date
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setValue("learned_date", todayStr)}
-                className={`flex items-center justify-center gap-2 p-2.5 rounded-lg border text-xs font-medium transition-all ${
+                className={`py-2 px-3 rounded-lg border text-xs font-mono flex items-center justify-center gap-1.5 transition-all ${
                   selectedDate === todayStr
-                    ? "bg-emerald-500/10 border-emerald-500 text-emerald-400 font-semibold shadow-sm shadow-emerald-500/10"
-                    : "bg-[#090a0f] border-[#1e2230] text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
+                    ? "bg-[#111110] dark:bg-[#EDEDEC] text-white dark:text-black border-transparent font-medium"
+                    : "border-[#E6E4DD] dark:border-[#222225] text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC]"
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
@@ -226,108 +196,95 @@ export function LogEntryModal({
               <button
                 type="button"
                 onClick={() => setValue("learned_date", yesterdayStr)}
-                className={`flex items-center justify-center gap-2 p-2.5 rounded-lg border text-xs font-medium transition-all ${
+                className={`py-2 px-3 rounded-lg border text-xs font-mono flex items-center justify-center gap-1.5 transition-all ${
                   selectedDate === yesterdayStr
-                    ? "bg-amber-500/10 border-amber-500 text-amber-400 font-semibold shadow-sm shadow-amber-500/10"
-                    : "bg-[#090a0f] border-[#1e2230] text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
+                    ? "bg-[#111110] dark:bg-[#EDEDEC] text-white dark:text-black border-transparent font-medium"
+                    : "border-[#E6E4DD] dark:border-[#222225] text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC]"
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Yesterday (Grace Window)</span>
+                <span>Yesterday (Grace)</span>
               </button>
             </div>
-            <input type="hidden" {...register("learned_date")} />
             {errors.learned_date && (
-              <p className="text-xs text-rose-400 mt-1">
+              <p className="text-xs text-rose-500 mt-1">
                 {errors.learned_date.message}
               </p>
             )}
           </div>
 
-          {/* Title */}
+          {/* Activity Title */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+            <label className="block text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] mb-1">
               What did you learn?
             </label>
             <input
               {...register("title")}
               type="text"
-              placeholder="e.g. Mastered React Server Components and data streaming"
-              className={`w-full px-3 py-2 bg-[#090a0f] border rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-1 transition-colors ${
-                errors.title
-                  ? "border-rose-500/50 focus:ring-rose-500"
-                  : "border-[#1e2230] focus:border-emerald-500/50 focus:ring-emerald-500/50"
-              }`}
+              placeholder="e.g. Mastered Next.js App Router streaming and SSR caching"
+              className="w-full px-3.5 py-2 bg-transparent border border-[#E6E4DD] dark:border-[#222225] rounded-lg text-sm text-[#111110] dark:text-[#EDEDEC] placeholder-[#6E6D6A]/50 focus:outline-none focus:border-[#111110] dark:focus:border-[#EDEDEC]"
             />
             {errors.title && (
-              <p className="text-xs text-rose-400 mt-1">{errors.title.message}</p>
+              <p className="text-xs text-rose-500 mt-1">{errors.title.message}</p>
             )}
           </div>
 
-          {/* Duration */}
+          {/* Duration Minutes */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-              Duration (minutes)
+            <label className="block text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] mb-1">
+              Time Spent (minutes)
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
-                <Clock className="w-4 h-4" />
-              </div>
               <input
                 {...register("duration_minutes", { valueAsNumber: true })}
                 type="number"
-                min="0"
-                step="5"
-                placeholder="30"
-                className={`w-full pl-9 pr-3 py-2 bg-[#090a0f] border rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-1 transition-colors ${
-                  errors.duration_minutes
-                    ? "border-rose-500/50 focus:ring-rose-500"
-                    : "border-[#1e2230] focus:border-emerald-500/50 focus:ring-emerald-500/50"
-                }`}
+                min={0}
+                max={1440}
+                className="w-full px-3.5 py-2 bg-transparent border border-[#E6E4DD] dark:border-[#222225] rounded-lg text-sm text-[#111110] dark:text-[#EDEDEC] font-mono tabular-nums focus:outline-none focus:border-[#111110] dark:focus:border-[#EDEDEC]"
               />
+              <Clock className="w-4 h-4 text-[#6E6D6A] dark:text-[#8A8A8E] absolute right-3 top-2.5 pointer-events-none" />
             </div>
             {errors.duration_minutes && (
-              <p className="text-xs text-rose-400 mt-1">
+              <p className="text-xs text-rose-500 mt-1">
                 {errors.duration_minutes.message}
               </p>
             )}
           </div>
 
-          {/* Private Notes */}
+          {/* Detailed Notes */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-              Private Notes (Markdown supported)
+            <label className="block text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] mb-1">
+              Notes (Optional - Markdown / Code)
             </label>
-            <div className="relative">
-              <textarea
-                {...register("notes")}
-                rows={4}
-                placeholder="Key takeaways, code snippets, documentation links, or ideas..."
-                className="w-full px-3 py-2 bg-[#090a0f] border border-[#1e2230] rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-emerald-500/50 font-mono text-xs"
-              />
-            </div>
+            <textarea
+              {...register("notes")}
+              rows={4}
+              placeholder="Key concepts, commands, or code snippets..."
+              className="w-full px-3.5 py-2 bg-transparent border border-[#E6E4DD] dark:border-[#222225] rounded-lg text-xs font-mono text-[#111110] dark:text-[#EDEDEC] placeholder-[#6E6D6A]/50 focus:outline-none focus:border-[#111110] dark:focus:border-[#EDEDEC] resize-none leading-relaxed"
+            />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1e2230]">
+          {/* Form Actions */}
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E6E4DD] dark:border-[#222225]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-zinc-400 hover:text-white rounded-lg hover:bg-[#1e2230] transition-colors"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || mutation.isPending || topics.length === 0}
-              className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-black text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5"
+              disabled={isSubmitting || mutation.isPending}
+              className="px-4 py-1.5 bg-[#111110] dark:bg-[#EDEDEC] hover:opacity-90 disabled:opacity-50 text-white dark:text-black font-mono text-xs font-medium rounded-lg transition-all flex items-center gap-1.5"
             >
               {isSubmitting || mutation.isPending ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Saving...
+                  <span>Saving...</span>
                 </>
               ) : (
-                "Save Activity"
+                <span>Save Entry</span>
               )}
             </button>
           </div>

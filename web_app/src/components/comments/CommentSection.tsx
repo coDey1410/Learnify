@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { MessageSquare, Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import apiClient from "@/lib/api-client";
 import { PaginatedCommentsResponse, CommentResponse } from "@/types/api";
 import { getApiErrorMessage } from "@/lib/utils";
@@ -121,25 +121,15 @@ export function CommentSection({
   };
 
   return (
-    <section id="comments" className="mt-12 pt-8 border-t border-[#1e2230]">
+    <div>
       {/* Section Header */}
       <div className="flex items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
-            <MessageSquare className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
-              <span>Discussion</span>
-              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#11131a] border border-[#1e2230] text-zinc-400">
-                {currentCount}
-              </span>
-            </h3>
-            <p className="text-xs text-zinc-500">
-              Share constructive thoughts, feedback, and technical insights.
-            </p>
-          </div>
-        </div>
+        <h3 className="font-serif text-2xl text-[#111110] dark:text-[#EDEDEC] tracking-tight font-normal flex items-center gap-2">
+          <span>Discussion</span>
+          <span className="text-xs font-mono tabular-nums text-[#6E6D6A] dark:text-[#8A8A8E]">
+            ({currentCount})
+          </span>
+        </h3>
       </div>
 
       {/* Comment Creation Form */}
@@ -153,22 +143,18 @@ export function CommentSection({
       {/* Comments List */}
       <div className="space-y-3">
         {isLoading ? (
-          <div className="py-12 flex flex-col items-center justify-center text-zinc-500">
-            <Loader2 className="w-6 h-6 animate-spin text-emerald-400 mb-2" />
-            <p className="text-xs">Loading discussion...</p>
+          <div className="py-12 flex flex-col items-center justify-center text-[#6E6D6A] dark:text-[#8A8A8E]">
+            <Loader2 className="w-5 h-5 animate-spin mb-2" />
+            <p className="text-xs font-mono">Loading comments...</p>
           </div>
         ) : isError ? (
-          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-center text-xs text-rose-400">
+          <div className="p-3 rounded border border-rose-500/30 bg-rose-500/10 text-center text-xs text-rose-500 font-mono">
             {getApiErrorMessage(error, "Failed to load comments.")}
           </div>
         ) : comments.length === 0 ? (
-          <div className="rounded-xl bg-[#0b0d13] border border-dashed border-[#1e2230] p-8 text-center">
-            <Sparkles className="w-6 h-6 text-emerald-400/80 mx-auto mb-2" />
-            <h4 className="text-xs font-semibold text-zinc-200 mb-1">
-              No comments yet
-            </h4>
-            <p className="text-[11px] text-zinc-500 max-w-sm mx-auto">
-              Be the first to share your thoughts, questions, or perspectives on this article!
+          <div className="py-10 border border-dashed border-[#E6E4DD] dark:border-[#222225] rounded-lg text-center">
+            <p className="text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E]">
+              No comments yet. Start the conversation above.
             </p>
           </div>
         ) : (
@@ -183,7 +169,6 @@ export function CommentSection({
           ))
         )}
       </div>
-    </section>
+    </div>
   );
 }
-

@@ -2,9 +2,9 @@ import uuid
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, Integer, String, Text, text
+from sqlalchemy import Boolean, Date, DateTime, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
 from app.models.base import Base
 
@@ -25,7 +25,7 @@ class User(Base):
         server_default=text("gen_random_uuid()"),
     )
     username: Mapped[str] = mapped_column(
-        String(32),
+        String(50),
         unique=True,
         nullable=False,
         index=True,
@@ -36,9 +36,22 @@ class User(Base):
         nullable=False,
         index=True,
     )
-    password_hash: Mapped[str] = mapped_column(
+    password_hash: Mapped[str | None] = mapped_column(
         Text,
+        nullable=True,
+    )
+    hashed_password = synonym("password_hash")
+    google_sub: Mapped[str | None] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=True,
+        index=True,
+    )
+    is_email_verified: Mapped[bool] = mapped_column(
+        Boolean,
         nullable=False,
+        default=False,
+        server_default=text("false"),
     )
     display_name: Mapped[str] = mapped_column(
         String(64),

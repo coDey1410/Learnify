@@ -6,14 +6,11 @@ import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   Flame,
-  Trophy,
-  Calendar,
-  BookOpen,
   Heart,
   MessageSquare,
   Loader2,
   User as UserIcon,
-  Tag,
+  ArrowRight,
 } from "lucide-react";
 import apiClient from "@/lib/api-client";
 import {
@@ -22,6 +19,8 @@ import {
   PostListItemResponse,
 } from "@/types/api";
 import { formatDate } from "@/lib/utils";
+import { GithubHeatmapGrid } from "@/components/heatmap/GithubHeatmapGrid";
+import { TopicFilterChips } from "@/components/topics/TopicFilterChips";
 
 export default function UserProfilePage() {
   const params = useParams();
@@ -63,24 +62,26 @@ export default function UserProfilePage() {
   if (isLoading) {
     return (
       <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
+        <Loader2 className="w-6 h-6 animate-spin text-[#6E6D6A] dark:text-[#8A8A8E]" />
       </div>
     );
   }
 
   if (error || !profile) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-white mb-2">404 - Profile Not Found</h1>
-        <p className="text-sm text-zinc-400 mb-6">
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+        <h1 className="font-serif text-3xl text-[#111110] dark:text-[#EDEDEC] mb-2">
+          Profile Not Found
+        </h1>
+        <p className="text-xs text-[#6E6D6A] dark:text-[#8A8A8E] mb-6 font-mono">
           {error || "The user you are looking for does not exist."}
         </p>
         <Link
           href="/dashboard"
-          className="px-4 py-2 bg-emerald-500 text-black font-semibold text-xs rounded-lg hover:bg-emerald-600 transition-colors inline-flex items-center gap-2"
+          className="px-4 py-2 bg-[#111110] dark:bg-[#EDEDEC] text-white dark:text-black font-mono text-xs rounded hover:opacity-90 transition-opacity inline-flex items-center gap-2"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Dashboard</span>
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Dashboard</span>
         </Link>
       </div>
     );
@@ -89,177 +90,111 @@ export default function UserProfilePage() {
   const { user, topics, heatmap } = profile;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
-      <Link
-        href="/dashboard"
-        className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors mb-6"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back to Dashboard</span>
-      </Link>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-12">
+      {/* Minimalist Bio Header */}
+      <div>
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] hover:text-[#111110] dark:hover:text-[#EDEDEC] transition-colors mb-6"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Dashboard</span>
+        </Link>
 
-      {/* Profile Header */}
-      <div className="bg-[#11131a] border border-[#1e2230] rounded-2xl p-6 sm:p-8 mb-8">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xl font-bold text-emerald-400">
-              {user.display_name?.charAt(0).toUpperCase() || (
-                <UserIcon className="w-8 h-8" />
-              )}
-            </div>
-            <div>
-              <h1 className="text-2xl font-extrabold text-white tracking-tight">
-                {user.display_name}
-              </h1>
-              <p className="text-sm text-zinc-400 font-mono">@{user.username}</p>
-              {user.bio && (
-                <p className="text-xs text-zinc-300 mt-2 max-w-lg">{user.bio}</p>
-              )}
-            </div>
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div>
+            <h1 className="font-serif text-3xl sm:text-4xl text-[#111110] dark:text-[#EDEDEC] font-normal tracking-tight">
+              {user.display_name}
+            </h1>
+            <p className="text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] mt-0.5">
+              @{user.username}
+            </p>
+            {user.bio && (
+              <p className="text-[15px] leading-relaxed text-[#111110] dark:text-[#EDEDEC] mt-3 max-w-xl">
+                {user.bio}
+              </p>
+            )}
           </div>
 
-          {/* Streak Stats */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
-              <Flame className="w-4 h-4 fill-amber-500 text-amber-500" />
-              <div>
-                <span className="text-sm font-bold block leading-none">
-                  {user.current_streak}d
-                </span>
-                <span className="text-[10px] text-amber-400/80 font-medium uppercase tracking-wider">
-                  Streak
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-              <Trophy className="w-4 h-4 text-emerald-400" />
-              <div>
-                <span className="text-sm font-bold block leading-none">
-                  {user.longest_streak}d
-                </span>
-                <span className="text-[10px] text-emerald-400/80 font-medium uppercase tracking-wider">
-                  Longest
-                </span>
-              </div>
-            </div>
+          {/* Minimal Streak Indicator */}
+          <div className="flex items-center gap-3 self-start font-mono tabular-nums text-xs text-[#6E6D6A] dark:text-[#8A8A8E] border border-[#E6E4DD] dark:border-[#222225] rounded-full px-3 py-1 bg-white dark:bg-[#121214]">
+            <span className="flex items-center gap-1 text-amber-500 font-medium">
+              <Flame className="w-3.5 h-3.5 fill-amber-500" />
+              <span>{user.current_streak}d streak</span>
+            </span>
+            <span>•</span>
+            <span>{user.longest_streak}d record</span>
           </div>
         </div>
-
-        {/* Topic Badges */}
-        {topics.length > 0 && (
-          <div className="mt-6 pt-6 border-t border-[#1e2230] flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-zinc-500 font-semibold mr-1">
-              Topics:
-            </span>
-            <button
-              onClick={() => setSelectedTopicSlug(null)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
-                selectedTopicSlug === null
-                  ? "bg-white text-black border-white"
-                  : "bg-[#090a0f] text-zinc-400 border-[#1e2230] hover:text-white"
-              }`}
-            >
-              All ({topics.reduce((acc, t) => acc + t.total_posts_count, 0)})
-            </button>
-            {topics.map((t) => (
-              <button
-                key={t.id}
-                onClick={() =>
-                  setSelectedTopicSlug(selectedTopicSlug === t.slug ? null : t.slug)
-                }
-                className="px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5"
-                style={{
-                  backgroundColor:
-                    selectedTopicSlug === t.slug ? `${t.color_hex}25` : "#090a0f",
-                  borderColor:
-                    selectedTopicSlug === t.slug ? t.color_hex : "#1e2230",
-                  color: selectedTopicSlug === t.slug ? t.color_hex : "#9ca3af",
-                }}
-              >
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: t.color_hex }}
-                />
-                <span>{t.name}</span>
-                <span className="text-[10px] opacity-70">
-                  ({t.total_posts_count})
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* Published Posts Feed */}
-      <div>
-        <h2 className="text-lg font-bold text-white tracking-tight mb-4 flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-emerald-400" />
-          <span>Published Articles</span>
-          <span className="text-xs text-zinc-500 font-normal">
-            ({posts.length})
-          </span>
-        </h2>
+      {/* Frameless 365-Day Activity Heatmap */}
+      {heatmap && heatmap.length > 0 && (
+        <section className="pt-2">
+          <h2 className="text-xs font-mono uppercase tracking-wider text-[#6E6D6A] dark:text-[#8A8A8E] mb-3">
+            Activity Heatmap
+          </h2>
+          <GithubHeatmapGrid data={heatmap} />
+        </section>
+      )}
+
+      {/* Published Articles Section */}
+      <section className="space-y-4 pt-4 border-t border-[#E6E4DD] dark:border-[#222225]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="font-serif text-2xl font-normal text-[#111110] dark:text-[#EDEDEC] tracking-tight">
+            Published Articles
+          </h2>
+
+          {/* Topic Filter Chips with sliding underline */}
+          {topics.length > 0 && (
+            <TopicFilterChips
+              topics={topics}
+              selectedTopicSlug={selectedTopicSlug}
+              onSelectTopicSlug={setSelectedTopicSlug}
+              showCreateButton={false}
+            />
+          )}
+        </div>
 
         {posts.length === 0 ? (
-          <div className="bg-[#11131a] border border-[#1e2230] rounded-xl p-10 text-center text-zinc-500 text-xs">
-            No published posts yet.
+          <div className="py-12 border border-[#E6E4DD] dark:border-[#222225] rounded-lg bg-white dark:bg-[#121214] text-center text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E]">
+            No published articles found for this topic.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="border border-[#E6E4DD] dark:border-[#222225] rounded-lg bg-white dark:bg-[#121214] divide-y divide-[#E6E4DD] dark:divide-[#222225] overflow-hidden">
             {posts.map((p) => (
               <Link
                 key={p.id}
                 href={`/p/${p.slug}`}
-                className="bg-[#11131a] border border-[#1e2230] hover:border-zinc-700 rounded-xl p-5 transition-all group flex flex-col justify-between"
+                className="group flex flex-col sm:flex-row sm:items-center justify-between py-3.5 px-4 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors gap-2"
               >
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span
-                      className="px-2 py-0.5 rounded text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: `${p.topic.color_hex}1A`,
-                        color: p.topic.color_hex,
-                        border: `1px solid ${p.topic.color_hex}40`,
-                      }}
-                    >
-                      {p.topic.name}
-                    </span>
-                    <span className="text-[11px] text-zinc-500">
-                      {formatDate(p.published_date)}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-semibold text-white group-hover:text-emerald-400 transition-colors tracking-tight line-clamp-2">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: p.topic.color_hex }}
+                  />
+                  <span className="text-[15px] font-medium text-[#111110] dark:text-[#EDEDEC] truncate group-hover:opacity-80 transition-opacity">
                     {p.title}
-                  </h3>
-                  {p.content_snippet && (
-                    <p className="text-xs text-zinc-400 mt-2 line-clamp-2">
-                      {p.content_snippet}
-                    </p>
-                  )}
+                  </span>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[#1e2230] flex items-center justify-between text-xs text-zinc-500">
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1">
-                      <Heart className="w-3.5 h-3.5" />
-                      {p.likes_count}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      {p.comments_count}
-                    </span>
-                  </div>
-                  <span className="text-emerald-400 group-hover:underline text-[11px] font-semibold">
-                    Read article →
+                <div className="flex items-center gap-4 text-xs font-mono tabular-nums text-[#6E6D6A] dark:text-[#8A8A8E] shrink-0 pl-4.5 sm:pl-0">
+                  <span>{formatDate(p.published_date)}</span>
+                  <span className="flex items-center gap-1">
+                    <Heart className="w-3 h-3" />
+                    {p.likes_count}
                   </span>
+                  <span className="flex items-center gap-1">
+                    <MessageSquare className="w-3 h-3" />
+                    {p.comments_count}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
               </Link>
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
-
