@@ -59,9 +59,16 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
-    # Authentication & Email OTP
+    # Authentication & Email OTP Provider Configuration
     GOOGLE_CLIENT_ID: str = ""
-    SMTP_HOST: str = ""
+    # Options: "brevo" (HTTP API on port 443 - works on Render Free Tier) or "smtp" (Standard SMTP)
+    EMAIL_PROVIDER: str = "brevo"
+    BREVO_API_KEY: str | None = None
+    BREVO_SENDER_EMAIL: str | None = "learnifiedbyud@gmail.com"
+    BREVO_SENDER_NAME: str = "Learnify"
+
+    # Original SMTP Settings (Gmail / Custom SMTP on port 587 / 465)
+    SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = 587
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = ""

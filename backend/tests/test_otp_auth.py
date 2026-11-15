@@ -90,3 +90,27 @@ def test_auth_streamlined_schemas():
     )
     assert token_resp.is_new_user is True
     assert token_resp.user.is_email_verified is True
+
+
+@pytest.mark.asyncio
+async def test_email_provider_functions(monkeypatch):
+    from app.services.otp_service import _send_email_brevo, _send_email_smtp, dispatch_email_delivery
+    from app.core.config import settings
+
+    # Without BREVO_API_KEY, brevo returns False safely
+    monkeypatch.setattr(settings, "BREVO_API_KEY", None)
+    result = await _send_email_brevo("test@example.com", "REGISTER", "123456")
+    assert result is False
+
+    # Without SMTP credentials, smtp returns False safely
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    monkeypatch.setattr(settings, "SMTP_USER", "")
+    result_smtp = _send_email_smtp("test@example.com", "REGISTER", "123456")
+    assert result_smtp is False
+
+    # Test dispatch under brevo and smtp settings without throwing exceptions
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "brevo")
+    await dispatch_email_delivery("test@example.com", "REGISTER", "123456")
+
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "smtp")
+    await dispatch_email_delivery("test@example.com", "REGISTER", "123456")
