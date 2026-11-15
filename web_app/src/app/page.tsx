@@ -11,18 +11,17 @@ export default function HomePage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-32">
       <div className="mb-12">
         <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#6E6D6A] dark:text-[#8A8A8E] mb-6">
-          <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-          <span>Knowledge Garden & Daily Learning Tracker</span>
+
+          <span> Daily Learning Tracker</span>
         </div>
 
         <h1 className="font-serif text-4xl sm:text-6xl font-normal tracking-tight text-[#111110] dark:text-[#EDEDEC] leading-[1.12] mb-6">
-          Turn daily discovery into an editorial legacy.
+          Write , Track and Publish what you learned Today
         </h1>
 
         <p className="text-[17px] leading-[1.8] text-[#6E6D6A] dark:text-[#8A8A8E] max-w-xl font-sans mb-8">
-          Log what you learn privately each day with a forgiving grace window.
-          Promote deep technical insights into public Markdown essays with one click,
-          and cultivate your personal knowledge graph.
+          You can log your learnings privately each day.
+          Publish your insights and learnings to the public with JUST ONE CLICK.
         </p>
 
         <div className="flex items-center gap-4">
@@ -59,13 +58,13 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
           <div>
             <span className="font-mono text-xs text-[#6E6D6A] dark:text-[#8A8A8E] block mb-2">
-              01 / Private Ledger
+              01 / Build Consistency
             </span>
             <h3 className="font-serif text-lg text-[#111110] dark:text-[#EDEDEC] font-normal mb-1">
               Daily Practice
             </h3>
             <p className="text-xs leading-relaxed text-[#6E6D6A] dark:text-[#8A8A8E]">
-              Capture rapid learnings with enforced today and yesterday grace windows so you never break your rhythm.
+              Capture your learnings everyday . Increase your learning streak to improve learning habits.
             </p>
           </div>
 
@@ -77,19 +76,19 @@ export default function HomePage() {
               365-Day Heatmap
             </h3>
             <p className="text-xs leading-relaxed text-[#6E6D6A] dark:text-[#8A8A8E]">
-              Authoritative streaks with GitHub-style activity heatmaps visualizing your compounding discipline.
+              You will get a Heatmap of what you've learned through-out the year , more colors in heatmap means you are consistent daily.
             </p>
           </div>
 
           <div>
             <span className="font-mono text-xs text-[#6E6D6A] dark:text-[#8A8A8E] block mb-2">
-              03 / Garden
+              03 / Publish
             </span>
             <h3 className="font-serif text-lg text-[#111110] dark:text-[#EDEDEC] font-normal mb-1">
-              1-Click Promotion
+              One Click Publish
             </h3>
             <p className="text-xs leading-relaxed text-[#6E6D6A] dark:text-[#8A8A8E]">
-              Transform raw personal notes into clean, distraction-free Markdown essays published to your profile.
+              Transform your learnings into public posts with just one click.
             </p>
           </div>
         </div>
